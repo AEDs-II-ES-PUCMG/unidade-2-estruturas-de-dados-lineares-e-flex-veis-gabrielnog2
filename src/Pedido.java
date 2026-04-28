@@ -188,4 +188,9 @@ public class Pedido implements Comparable<Pedido> {
 		
 		return (this.hashCode() - outroPedido.hashCode());
 	}
+
+    public Produto[] obterProdutos() {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'obterProdutos'");
+    }
 }

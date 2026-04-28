@@ -3,12 +3,16 @@ import java.time.LocalDate;
 import java.util.Scanner;
 import java.io.File;
 import java.io.IOException;
+import java.io.FileWriter;
 import java.lang.reflect.InvocationTargetException;
 
 public class App {
 
 	/** Nome do arquivo de dados. O arquivo deve estar localizado na raiz do projeto */
     static String nomeArquivoDados;
+    
+    /** Nome do arquivo de pedidos salvos */
+    static String nomeArquivoPedidos = "pedidos.txt";
     
     /** Scanner para leitura de dados do teclado */
     static Scanner teclado;
@@ -21,6 +25,9 @@ public class App {
 
     /** Pilha de pedidos */
     static Pilha<Pedido> pilhaPedidos = new Pilha<>();
+    
+    /** Pilha de produtos mais recentemente pedidos */
+    static Pilha<Produto> pilhaProdutosRecentes = new Pilha<>();
         
     static void limparTela() {
         System.out.print("\033[H\033[2J");
@@ -210,14 +217,120 @@ public class App {
      */
     public static void finalizarPedido(Pedido pedido) {
     	
-    	// TODO
+    	if (pedido != null) {
+    		pilhaPedidos.empilhar(pedido);
+    		
+    		// Adicionar produtos do pedido à pilha de produtos recentes
+    		Produto[] produtosDopedido = pedido.obterProdutos();
+    		if (produtosDopedido != null) {
+    			for (Produto produto : produtosDopedido) {
+    				if (produto != null) {
+    					pilhaProdutosRecentes.empilhar(produto);
+    				}
+    			}
+    		}
+    		
+    		cabecalho();
+    		System.out.println("Pedido finalizado e armazenado com sucesso!");
+    		System.out.println(pedido);
+    	} else {
+    		cabecalho();
+    		System.out.println("Nenhum pedido em andamento para finalizar.");
+    	}
     }
     
     public static void listarProdutosPedidosRecentes() {
     	
-    	// TODO
+    	cabecalho();
+    	
+    	if (pilhaPedidos.estaVazia()) {
+    		System.out.println("Nenhum pedido foi finalizado.");
+    		return;
+    	}
+    	
+    	System.out.println("PRODUTOS DOS PEDIDOS MAIS RECENTES:");
+    	System.out.println("===================================\n");
+    	
+    	Pilha<Pedido> pilhaAuxiliar = new Pilha<>();
+    	
+    	while (!pilhaPedidos.estaVazia()) {
+    		Pedido pedidoAtual = pilhaPedidos.desempilhar();
+    		pilhaAuxiliar.empilhar(pedidoAtual);
+    		System.out.println(pedidoAtual);
+    		System.out.println();
+    	}
+    	
+    	while (!pilhaAuxiliar.estaVazia()) {
+    		pilhaPedidos.empilhar(pilhaAuxiliar.desempilhar());
+    	}
     }
     
+    /**
+     * Salva todos os pedidos da pilha em um arquivo de texto.
+     * @param nomeArquivo Nome do arquivo onde os pedidos serão salvos.
+     */
+    private static void salvarPedidosEmArquivo(String nomeArquivo) {
+    	
+    	if (pilhaPedidos.estaVazia()) {
+    		System.out.println("Nenhum pedido para salvar.");
+    		return;
+    	}
+    	
+    	try (FileWriter writer = new FileWriter(nomeArquivo, Charset.forName("UTF-8"))) {
+    		
+    		Pilha<Pedido> pilhaAuxiliar = new Pilha<>();
+    		
+    		// Desempilhar todos os pedidos e salvá-los
+    		while (!pilhaPedidos.estaVazia()) {
+    			Pedido pedido = pilhaPedidos.desempilhar();
+    			pilhaAuxiliar.empilhar(pedido);
+    			writer.write(pedido.toString() + "\n");
+    			writer.write("---\n");
+    		}
+    		
+
+    		while (!pilhaAuxiliar.estaVazia()) {
+    			pilhaPedidos.empilhar(pilhaAuxiliar.desempilhar());
+    		}
+    		
+    		System.out.println("Pedidos salvos com sucesso em: " + nomeArquivo);
+    		
+    	} catch (IOException e) {
+    		System.err.println("Erro ao salvar pedidos em arquivo: " + e.getMessage());
+    	}
+    }
+    
+    /**
+     * Exibe os produtos mais recentemente pedidos que estão armazenados na pilha.
+     */
+    private static void exibirProdutosRecentes() {
+    	
+    	cabecalho();
+    	
+    	if (pilhaProdutosRecentes.estaVazia()) {
+    		System.out.println("Nenhum produto foi pedido recentemente.");
+    		return;
+    	}
+    	
+    	System.out.println("PRODUTOS MAIS RECENTEMENTE PEDIDOS:");
+    	System.out.println("==================================\n");
+    	
+    	Pilha<Produto> pilhaAuxiliar = new Pilha<>();
+    	int contador = 1;
+    	
+    	while (!pilhaProdutosRecentes.estaVazia()) {
+    		Produto produto = pilhaProdutosRecentes.desempilhar();
+    		pilhaAuxiliar.empilhar(produto);
+    		System.out.println(String.format("%02d - %s", contador, produto.toString()));
+    		contador++;
+    	}
+    	
+    	// Restaurar a pilha original
+    	while (!pilhaAuxiliar.estaVazia()) {
+    		pilhaProdutosRecentes.empilhar(pilhaAuxiliar.desempilhar());
+    	}
+    }
+
 	public static void main(String[] args) {
 		
 		teclado = new Scanner(System.in, Charset.forName("UTF-8"));
@@ -240,7 +353,10 @@ public class App {
                 case 6 -> listarProdutosPedidosRecentes();
             }
             pausa();
-        }while(opcao != 0);       
+        }while(opcao != 0);
+  
+        System.out.println("\nEncerrando a aplicação...");
+        salvarPedidosEmArquivo(nomeArquivoPedidos);
 
         teclado.close();    
     }
