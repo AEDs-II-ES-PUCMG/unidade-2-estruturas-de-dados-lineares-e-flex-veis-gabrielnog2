@@ -188,4 +188,14 @@ public class Pedido implements Comparable<Pedido> {
 		
 		return (this.hashCode() - outroPedido.hashCode());
 	}
+
+	
+    public ItemDePedido[] getItensDePedido() {
+        return this.itensDePedido;
+    }
+
+  
+    public int getQuantItensDePedido() {
+        return this.quantItensDePedido;
+    }
 }
